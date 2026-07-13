@@ -1,0 +1,10 @@
+{
+  "name": "Pushup Trainer",
+  "short_name": "Pushups",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#111318",
+  "icons": []
+}
