@@ -23,18 +23,6 @@
   <section id="view-home" class="view">
     <div id="home-status" class="card"></div>
     <button id="btn-start-workout" class="btn btn-primary btn-big">Start Workout</button>
-    <button id="btn-start-maxtest" class="btn btn-secondary">Run Max Test</button>
-  </section>
-
-  <!-- MAX TEST -->
-  <section id="view-maxtest" class="view hidden">
-    <div class="card">
-      <p>Do as many strict pushups as you can in one set. Tap the number once per rep.</p>
-    </div>
-    <button class="counter-display counter-tap" id="maxtest-count">0</button>
-    <button id="btn-maxtest-minus" class="btn btn-link">Undo last (-1)</button>
-    <button id="btn-maxtest-save" class="btn btn-primary btn-big">Save Max Test</button>
-    <button id="btn-maxtest-cancel" class="btn btn-link">Cancel</button>
   </section>
 
   <!-- WORKOUT -->
@@ -42,10 +30,8 @@
     <div id="workout-progress" class="card"></div>
 
     <div id="workout-active">
-      <button class="counter-display counter-tap" id="set-count">0</button>
-      <div id="set-target" class="set-target"></div>
-      <button id="btn-set-minus" class="btn btn-link">Undo last (-1)</button>
-      <button id="btn-set-done" class="btn btn-primary btn-big">Finish Set</button>
+      <div class="counter-display" id="set-instruction"></div>
+      <button id="btn-set-done" class="btn btn-primary btn-big">Done</button>
     </div>
 
     <div id="workout-rest" class="hidden">

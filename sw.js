@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pushup-app-v2';
+const CACHE_NAME = 'pushup-app-v3';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {

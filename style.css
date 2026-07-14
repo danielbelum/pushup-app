@@ -83,32 +83,9 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
-.counter-tap {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--text);
-  border-radius: 20px;
-  padding: 32px 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none;
-  user-select: none;
-  transition: transform 0.05s ease, background 0.05s ease;
-}
-
-.counter-tap:active {
-  transform: scale(0.97);
-  background: #262b36;
-  border-color: var(--primary);
-}
-
-.set-target {
-  text-align: center;
-  color: var(--muted);
-  margin-bottom: 16px;
-  font-size: 15px;
+#set-instruction {
+  font-size: clamp(32px, 12vw, 72px);
+  padding: 0 8px;
 }
 
 .rest-label {

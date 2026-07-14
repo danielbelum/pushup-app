@@ -1,11 +1,11 @@
 // ---------- Storage ----------
 const STORAGE_KEY = 'pushupApp.v1';
+const BASE_MAX = 16;
 
 function loadState() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) return JSON.parse(raw);
   return {
-    maxReps: null,
     week: 1,
     day: 1,
     history: [],
@@ -22,21 +22,15 @@ let state = loadState();
 // ---------- Program generation ----------
 const TOTAL_WEEKS = 6;
 const DAYS_PER_WEEK = 3;
-const SET_PERCENTAGES = [0.4, 0.5, 0.6, 0.5]; // last set is "max effort"
+const SET_PERCENTAGES = [0.4, 0.5, 0.6, 0.5, 0.7];
 
 function weekMultiplier(week) {
   return 1 + (week - 1) * 0.1;
 }
 
-function isRetestDay(week, day) {
-  return (week === 3 || week === 5) && day === 1;
-}
-
-function generateSets(maxReps, week) {
+function generateSets(week) {
   const mult = weekMultiplier(week);
-  const sets = SET_PERCENTAGES.map(p => Math.max(3, Math.round(maxReps * p * mult)));
-  sets.push(null); // null target = max effort set
-  return sets;
+  return SET_PERCENTAGES.map(p => Math.max(3, Math.round(BASE_MAX * p * mult)));
 }
 
 function advanceProgram() {
@@ -53,7 +47,7 @@ function advanceProgram() {
 }
 
 // ---------- View switching ----------
-const views = ['home', 'maxtest', 'workout', 'history', 'settings'];
+const views = ['home', 'workout', 'history', 'settings'];
 
 function showView(name) {
   views.forEach(v => {
@@ -76,87 +70,22 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 // ---------- Home ----------
 function renderHome() {
   const el = document.getElementById('home-status');
-  if (state.maxReps === null) {
-    el.innerHTML = `<h2>Welcome</h2><p>Run a max test first to calibrate your program.</p>`;
-    return;
-  }
-  const retest = isRetestDay(state.week, state.day);
   el.innerHTML = `
     <h2>Week ${state.week} / ${TOTAL_WEEKS} &middot; Day ${state.day} / ${DAYS_PER_WEEK}</h2>
-    <p>Current max: ${state.maxReps} reps</p>
-    ${retest ? '<p><strong>Today is a re-test day.</strong> Your first "set" will be a fresh max test to recalibrate.</p>' : ''}
   `;
 }
 
-document.getElementById('btn-start-maxtest').addEventListener('click', () => {
-  startMaxTest(false);
-});
-
 document.getElementById('btn-start-workout').addEventListener('click', () => {
-  if (state.maxReps === null) {
-    startMaxTest(true);
-    return;
-  }
-  if (isRetestDay(state.week, state.day) && !maxTestConsumedForRetest) {
-    startMaxTest(true);
-    return;
-  }
   startWorkout();
-});
-
-// ---------- Max test ----------
-let maxTestValue = 0;
-let maxTestIsForRetest = false;
-let maxTestConsumedForRetest = false;
-
-function startMaxTest(forRetest) {
-  maxTestIsForRetest = forRetest;
-  maxTestValue = 0;
-  document.getElementById('maxtest-count').textContent = '0';
-  showView('maxtest');
-}
-
-document.getElementById('maxtest-count').addEventListener('click', () => {
-  maxTestValue++;
-  document.getElementById('maxtest-count').textContent = maxTestValue;
-});
-
-document.getElementById('btn-maxtest-minus').addEventListener('click', () => {
-  maxTestValue = Math.max(0, maxTestValue - 1);
-  document.getElementById('maxtest-count').textContent = maxTestValue;
-});
-
-document.getElementById('btn-maxtest-cancel').addEventListener('click', () => {
-  renderHome();
-  showView('home');
-});
-
-document.getElementById('btn-maxtest-save').addEventListener('click', () => {
-  state.maxReps = maxTestValue;
-  state.history.push({
-    date: new Date().toISOString(),
-    type: 'max-test',
-    reps: maxTestValue
-  });
-  saveState();
-
-  if (maxTestIsForRetest) {
-    maxTestConsumedForRetest = true;
-    startWorkout();
-  } else {
-    renderHome();
-    showView('home');
-  }
 });
 
 // ---------- Workout ----------
 let workoutSets = [];
 let currentSetIndex = 0;
-let setValue = 0;
 let restInterval = null;
 
 function startWorkout() {
-  workoutSets = generateSets(state.maxReps, state.week);
+  workoutSets = generateSets(state.week);
   currentSetIndex = 0;
   renderSet();
   showView('workout');
@@ -171,32 +100,14 @@ function renderSet() {
     `<h2>Set ${currentSetIndex + 1} / ${total}</h2>`;
 
   const target = workoutSets[currentSetIndex];
-  document.getElementById('set-target').textContent =
-    target === null ? 'Max effort — do as many as you can' : `Target: ${target} reps`;
-
-  setValue = 0;
-  document.getElementById('set-count').textContent = '0';
+  document.getElementById('set-instruction').textContent = `Do ${target}`;
 }
 
-document.getElementById('set-count').addEventListener('click', () => {
-  setValue++;
-  document.getElementById('set-count').textContent = setValue;
-});
-
-document.getElementById('btn-set-minus').addEventListener('click', () => {
-  setValue = Math.max(0, setValue - 1);
-  document.getElementById('set-count').textContent = setValue;
-});
-
 document.getElementById('btn-set-done').addEventListener('click', () => {
-  finishSet(setValue);
+  finishSet();
 });
 
-let currentWorkoutLog = [];
-
-function finishSet(reps) {
-  currentWorkoutLog.push(reps);
-
+function finishSet() {
   const isLastSet = currentSetIndex >= workoutSets.length - 1;
   if (isLastSet) {
     completeWorkout();
@@ -231,39 +142,42 @@ document.getElementById('btn-skip-rest').addEventListener('click', () => {
 
 document.getElementById('btn-workout-quit').addEventListener('click', () => {
   clearInterval(restInterval);
-  currentWorkoutLog = [];
   renderHome();
   showView('home');
 });
 
 function completeWorkout() {
+  document.getElementById('workout-active').classList.remove('hidden');
+  document.getElementById('set-instruction').textContent = "You're done for today.";
+  document.getElementById('btn-set-done').classList.add('hidden');
+
   state.history.push({
     date: new Date().toISOString(),
     type: 'workout',
     week: state.week,
     day: state.day,
-    sets: currentWorkoutLog.slice()
+    sets: workoutSets.slice()
   });
-  currentWorkoutLog = [];
-  maxTestConsumedForRetest = false;
   advanceProgram();
-  renderHome();
-  showView('home');
+  saveState();
+
+  setTimeout(() => {
+    document.getElementById('btn-set-done').classList.remove('hidden');
+    renderHome();
+    showView('home');
+  }, 2000);
 }
 
 // ---------- History ----------
 function renderHistory() {
   const el = document.getElementById('history-list');
-  const entries = state.history.filter(h => h.type).slice().reverse();
+  const entries = state.history.slice().reverse();
   if (entries.length === 0) {
     el.innerHTML = '<p>No workouts logged yet.</p>';
     return;
   }
   el.innerHTML = entries.map(entry => {
     const date = new Date(entry.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    if (entry.type === 'max-test') {
-      return `<div class="history-item"><div class="date">${date}</div><div class="sets">Max test: ${entry.reps} reps</div></div>`;
-    }
     return `<div class="history-item"><div class="date">${date}</div><div class="sets">Week ${entry.week} Day ${entry.day} — sets: ${entry.sets.join(', ')}</div></div>`;
   }).join('');
 }
