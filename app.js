@@ -9,7 +9,7 @@ function loadState() {
     week: 1,
     day: 1,
     history: [],
-    settings: { sensitivity: 1.2, restSeconds: 60 }
+    settings: { restSeconds: 60 }
   };
 }
 
@@ -50,57 +50,6 @@ function advanceProgram() {
     }
   }
   saveState();
-}
-
-// ---------- Rep counter (accelerometer peak/valley detection) ----------
-class RepCounter {
-  constructor({ onCount, sensitivity = 1.2, debounceMs = 500 }) {
-    this.onCount = onCount;
-    this.sensitivity = sensitivity;
-    this.debounceMs = debounceMs;
-    this.baseline = 9.8;
-    this.state = 'idle';
-    this.lastCountTime = 0;
-    this.handler = this.handleMotion.bind(this);
-  }
-
-  start() {
-    window.addEventListener('devicemotion', this.handler);
-  }
-
-  stop() {
-    window.removeEventListener('devicemotion', this.handler);
-  }
-
-  handleMotion(e) {
-    const a = e.accelerationIncludingGravity;
-    if (!a || a.x === null) return;
-    const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
-    this.baseline += (mag - this.baseline) * 0.02;
-    const filtered = mag - this.baseline;
-    const threshold = this.sensitivity;
-    const now = Date.now();
-
-    if (this.state !== 'above' && filtered > threshold) {
-      this.state = 'above';
-    } else if (this.state === 'above' && filtered < -threshold) {
-      this.state = 'below';
-    } else if (this.state === 'below' && filtered > -threshold * 0.3) {
-      if (now - this.lastCountTime > this.debounceMs) {
-        this.lastCountTime = now;
-        this.onCount();
-      }
-      this.state = 'idle';
-    }
-  }
-}
-
-async function requestMotionPermission() {
-  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    const result = await DeviceMotionEvent.requestPermission();
-    return result === 'granted';
-  }
-  return true; // not iOS 13+, or already unrestricted
 }
 
 // ---------- View switching ----------
@@ -156,7 +105,6 @@ document.getElementById('btn-start-workout').addEventListener('click', () => {
 });
 
 // ---------- Max test ----------
-let maxTestCounter = null;
 let maxTestValue = 0;
 let maxTestIsForRetest = false;
 let maxTestConsumedForRetest = false;
@@ -165,12 +113,10 @@ function startMaxTest(forRetest) {
   maxTestIsForRetest = forRetest;
   maxTestValue = 0;
   document.getElementById('maxtest-count').textContent = '0';
-  document.getElementById('maxtest-sensor-status').textContent = 'off';
-  document.getElementById('maxtest-sensor-status').classList.remove('on');
   showView('maxtest');
 }
 
-document.getElementById('btn-maxtest-plus').addEventListener('click', () => {
+document.getElementById('maxtest-count').addEventListener('click', () => {
   maxTestValue++;
   document.getElementById('maxtest-count').textContent = maxTestValue;
 });
@@ -180,34 +126,12 @@ document.getElementById('btn-maxtest-minus').addEventListener('click', () => {
   document.getElementById('maxtest-count').textContent = maxTestValue;
 });
 
-document.getElementById('btn-maxtest-sensor').addEventListener('click', async () => {
-  const granted = await requestMotionPermission();
-  const statusEl = document.getElementById('maxtest-sensor-status');
-  if (!granted) {
-    statusEl.textContent = 'permission denied';
-    return;
-  }
-  if (maxTestCounter) maxTestCounter.stop();
-  maxTestCounter = new RepCounter({
-    sensitivity: state.settings.sensitivity,
-    onCount: () => {
-      maxTestValue++;
-      document.getElementById('maxtest-count').textContent = maxTestValue;
-    }
-  });
-  maxTestCounter.start();
-  statusEl.textContent = 'on';
-  statusEl.classList.add('on');
-});
-
 document.getElementById('btn-maxtest-cancel').addEventListener('click', () => {
-  if (maxTestCounter) { maxTestCounter.stop(); maxTestCounter = null; }
   renderHome();
   showView('home');
 });
 
 document.getElementById('btn-maxtest-save').addEventListener('click', () => {
-  if (maxTestCounter) { maxTestCounter.stop(); maxTestCounter = null; }
   state.maxReps = maxTestValue;
   state.history.push({
     date: new Date().toISOString(),
@@ -229,7 +153,6 @@ document.getElementById('btn-maxtest-save').addEventListener('click', () => {
 let workoutSets = [];
 let currentSetIndex = 0;
 let setValue = 0;
-let workoutCounter = null;
 let restInterval = null;
 
 function startWorkout() {
@@ -253,12 +176,9 @@ function renderSet() {
 
   setValue = 0;
   document.getElementById('set-count').textContent = '0';
-  document.getElementById('workout-sensor-status').textContent = 'off';
-  document.getElementById('workout-sensor-status').classList.remove('on');
-  if (workoutCounter) { workoutCounter.stop(); workoutCounter = null; }
 }
 
-document.getElementById('btn-set-plus').addEventListener('click', () => {
+document.getElementById('set-count').addEventListener('click', () => {
   setValue++;
   document.getElementById('set-count').textContent = setValue;
 });
@@ -268,28 +188,7 @@ document.getElementById('btn-set-minus').addEventListener('click', () => {
   document.getElementById('set-count').textContent = setValue;
 });
 
-document.getElementById('btn-workout-sensor').addEventListener('click', async () => {
-  const granted = await requestMotionPermission();
-  const statusEl = document.getElementById('workout-sensor-status');
-  if (!granted) {
-    statusEl.textContent = 'permission denied';
-    return;
-  }
-  if (workoutCounter) workoutCounter.stop();
-  workoutCounter = new RepCounter({
-    sensitivity: state.settings.sensitivity,
-    onCount: () => {
-      setValue++;
-      document.getElementById('set-count').textContent = setValue;
-    }
-  });
-  workoutCounter.start();
-  statusEl.textContent = 'on';
-  statusEl.classList.add('on');
-});
-
 document.getElementById('btn-set-done').addEventListener('click', () => {
-  if (workoutCounter) { workoutCounter.stop(); workoutCounter = null; }
   finishSet(setValue);
 });
 
@@ -331,7 +230,6 @@ document.getElementById('btn-skip-rest').addEventListener('click', () => {
 });
 
 document.getElementById('btn-workout-quit').addEventListener('click', () => {
-  if (workoutCounter) { workoutCounter.stop(); workoutCounter = null; }
   clearInterval(restInterval);
   currentWorkoutLog = [];
   renderHome();
@@ -372,14 +270,8 @@ function renderHistory() {
 
 // ---------- Settings ----------
 function renderSettings() {
-  document.getElementById('setting-sensitivity').value = state.settings.sensitivity;
   document.getElementById('setting-rest').value = state.settings.restSeconds;
 }
-
-document.getElementById('setting-sensitivity').addEventListener('input', (e) => {
-  state.settings.sensitivity = parseFloat(e.target.value);
-  saveState();
-});
 
 document.getElementById('setting-rest').addEventListener('change', (e) => {
   state.settings.restSeconds = Math.max(10, parseInt(e.target.value, 10) || 60);

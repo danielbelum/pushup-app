@@ -29,17 +29,10 @@
   <!-- MAX TEST -->
   <section id="view-maxtest" class="view hidden">
     <div class="card">
-      <p>Do as many strict pushups as you can in one set. Enable the motion sensor to auto-count, or just use the buttons.</p>
+      <p>Do as many strict pushups as you can in one set. Tap the number once per rep.</p>
     </div>
-    <div class="counter-display" id="maxtest-count">0</div>
-    <div class="sensor-row">
-      <button id="btn-maxtest-sensor" class="btn btn-secondary">Enable Motion Sensor</button>
-      <span id="maxtest-sensor-status" class="sensor-status">off</span>
-    </div>
-    <div class="manual-row">
-      <button id="btn-maxtest-minus" class="btn btn-round">-1</button>
-      <button id="btn-maxtest-plus" class="btn btn-round">+1</button>
-    </div>
+    <button class="counter-display counter-tap" id="maxtest-count">0</button>
+    <button id="btn-maxtest-minus" class="btn btn-link">Undo last (-1)</button>
     <button id="btn-maxtest-save" class="btn btn-primary btn-big">Save Max Test</button>
     <button id="btn-maxtest-cancel" class="btn btn-link">Cancel</button>
   </section>
@@ -49,16 +42,9 @@
     <div id="workout-progress" class="card"></div>
 
     <div id="workout-active">
-      <div class="counter-display" id="set-count">0</div>
+      <button class="counter-display counter-tap" id="set-count">0</button>
       <div id="set-target" class="set-target"></div>
-      <div class="sensor-row">
-        <button id="btn-workout-sensor" class="btn btn-secondary">Enable Motion Sensor</button>
-        <span id="workout-sensor-status" class="sensor-status">off</span>
-      </div>
-      <div class="manual-row">
-        <button id="btn-set-minus" class="btn btn-round">-1</button>
-        <button id="btn-set-plus" class="btn btn-round">+1</button>
-      </div>
+      <button id="btn-set-minus" class="btn btn-link">Undo last (-1)</button>
       <button id="btn-set-done" class="btn btn-primary btn-big">Finish Set</button>
     </div>
 
@@ -79,9 +65,6 @@
   <!-- SETTINGS -->
   <section id="view-settings" class="view hidden">
     <div class="card">
-      <label>Sensor sensitivity
-        <input type="range" id="setting-sensitivity" min="0.5" max="3" step="0.1">
-      </label>
       <label>Rest between sets (seconds)
         <input type="number" id="setting-rest" min="10" max="180" step="5">
       </label>

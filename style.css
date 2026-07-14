@@ -75,17 +75,6 @@ html, body {
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-link { background: transparent; color: var(--muted); font-weight: 400; text-decoration: underline; }
 
-.btn-round {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  font-size: 18px;
-  font-weight: 700;
-  border: 1px solid var(--border);
-  background: var(--card);
-  color: var(--text);
-}
-
 .counter-display {
   font-size: 96px;
   font-weight: 700;
@@ -94,36 +83,32 @@ html, body {
   font-variant-numeric: tabular-nums;
 }
 
+.counter-tap {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 20px;
+  padding: 32px 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.05s ease, background 0.05s ease;
+}
+
+.counter-tap:active {
+  transform: scale(0.97);
+  background: #262b36;
+  border-color: var(--primary);
+}
+
 .set-target {
   text-align: center;
   color: var(--muted);
   margin-bottom: 16px;
   font-size: 15px;
-}
-
-.sensor-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 16px;
-}
-
-.sensor-status {
-  font-size: 13px;
-  color: var(--muted);
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: var(--card);
-  border: 1px solid var(--border);
-}
-.sensor-status.on { color: var(--primary); border-color: var(--primary); }
-
-.manual-row {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  margin-bottom: 20px;
 }
 
 .rest-label {
